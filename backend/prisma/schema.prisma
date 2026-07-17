@@ -1,0 +1,71 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Category {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  color     String?
+  icon      String?
+  createdAt DateTime @default(now())
+
+  expenses             Expense[]
+  installmentPurchases InstallmentPurchase[]
+}
+
+model Income {
+  id          String   @id @default(cuid())
+  description String
+  amount      Decimal  @db.Decimal(10, 2)
+  date        DateTime
+  source      String?
+  createdAt   DateTime @default(now())
+}
+
+model Expense {
+  id            String   @id @default(cuid())
+  description   String
+  amount        Decimal  @db.Decimal(10, 2)
+  date          DateTime
+  categoryId    String
+  category      Category @relation(fields: [categoryId], references: [id])
+  paymentMethod String?
+  createdAt     DateTime @default(now())
+
+  @@index([categoryId])
+}
+
+model InstallmentPurchase {
+  id                String   @id @default(cuid())
+  description       String
+  totalAmount        Decimal @db.Decimal(10, 2)
+  installmentsCount  Int
+  firstDueDate       DateTime
+  categoryId         String
+  category           Category @relation(fields: [categoryId], references: [id])
+  createdAt          DateTime @default(now())
+
+  installments        Installment[]
+
+  @@index([categoryId])
+}
+
+model Installment {
+  id          String   @id @default(cuid())
+  purchaseId  String
+  purchase    InstallmentPurchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  number      Int
+  amount      Decimal   @db.Decimal(10, 2)
+  dueDate     DateTime
+  paid        Boolean   @default(false)
+
+  @@index([purchaseId])
+}
